@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prancheta — Cronograma Físico-Financeiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EDEFEC; --raised:#F7F8F6; --ink:#1C232B; --soft:#4A5561;
+  --line:#C7CDC6; --line2:#9AA39B;
+  --money:#C1443C; --money-bg:#F6E2E0;
+  --struct:#3E6259; --struct-bg:#DCE6E2;
+  --signal:#C98A22; --signal-bg:#F6E9CE;
+  --r:4px;
+  --fd:'Space Grotesk',sans-serif; --fb:'IBM Plex Sans',sans-serif; --fm:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--fb);min-height:100vh;font-size:14px}
+a{color:var(--struct)}
+button{font-family:var(--fb);cursor:pointer;border:none;border-radius:var(--r)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--struct);outline-offset:2px}
+input,select,textarea{font-family:var(--fb);border:1px solid var(--line2);border-radius:var(--r);
+  background:var(--raised);color:var(--ink);padding:7px 9px;font-size:13.5px}
+
+.banner{background:var(--signal-bg);border-bottom:1px solid var(--signal);padding:7px 16px;
+  font-family:var(--fm);font-size:11px;color:#7A5310;text-align:center}
+
+/* topo */
+.topbar{background:var(--ink);color:var(--paper);display:flex;align-items:center;
+  justify-content:space-between;padding:0 20px;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:30}
+.topbar__mark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:.01em;padding:14px 0}
+.topbar__meta{font-family:var(--fm);font-size:11px;opacity:.72;display:flex;gap:14px;flex-wrap:wrap}
+.topbar__meta b{opacity:1;font-weight:600}
+.topbar a{color:var(--paper);opacity:.8}
+
+.btn{font-weight:600;font-size:13px;padding:8px 15px;border:1.5px solid var(--ink);background:var(--ink);
+  color:var(--paper);border-radius:var(--r);transition:transform .08s}
+.btn:hover{transform:translateY(-1px)}
+.btn--ghost{background:transparent;color:var(--ink)}
+.btn--light{background:transparent;color:var(--paper);border-color:rgba(237,239,236,.4)}
+.btn--danger{background:transparent;color:var(--money);border-color:var(--money)}
+.btn--sm{padding:5px 10px;font-size:12px}
+.btn--xs{padding:3px 8px;font-size:11px;border-width:1px}
+
+.page{max-width:1080px;margin:0 auto;padding:24px 20px 80px}
+
+/* login */
+.auth-wrap{min-height:78vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-card{width:100%;max-width:370px;background:var(--raised);border:1px solid var(--line2);
+  border-radius:var(--r);padding:30px 26px 26px}
+.auth-card h1{font-family:var(--fd);font-size:22px;margin:0 0 4px}
+.auth-sub{font-family:var(--fm);font-size:11px;color:var(--soft);margin:0 0 22px;
+  padding-bottom:16px;border-bottom:1px dashed var(--line2)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--soft)}
+.field input,.field select{width:100%}
+.auth-actions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.auth-note{text-align:center;font-size:11.5px;color:var(--soft);margin-top:14px;line-height:1.5}
+.msg{font-size:12px;padding:8px 10px;border-radius:var(--r);margin-bottom:12px;display:none;
+  background:var(--money-bg);color:var(--money)}
+.msg.show{display:block}
+
+/* hub */
+.hub-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.hub-head h2{font-family:var(--fd);font-size:20px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pcard{background:var(--raised);border:1px solid var(--line2);border-radius:var(--r);padding:17px;
+  transition:border-color .12s,transform .12s;cursor:pointer}
+.pcard:hover{border-color:var(--ink);transform:translateY(-2px)}
+.pcard__code{font-family:var(--fm);font-size:10.5px;color:var(--struct)}
+.pcard h3{font-family:var(--fd);font-size:16px;margin:6px 0 3px}
+.pcard p{font-size:12.5px;color:var(--soft);margin:0 0 12px}
+.pcard__val{font-family:var(--fm);font-size:14px;font-weight:600;margin-bottom:12px}
+.empty{border:1px dashed var(--line2);border-radius:var(--r);padding:44px 24px;text-align:center;color:var(--soft)}
+.empty b{color:var(--ink)}
+
+/* modal */
+.backdrop{position:fixed;inset:0;background:rgba(28,35,43,.5);display:none;align-items:center;
+  justify-content:center;z-index:60;padding:20px}
+.backdrop.show{display:flex}
+.modal{background:var(--raised);border:1px solid var(--ink);border-radius:var(--r);width:100%;max-width:430px;padding:24px}
+.modal h2{font-family:var(--fd);font-size:17px;margin:0 0 16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+
+/* abas */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin:0 0 22px;flex-wrap:wrap}
+.tab{background:transparent;color:var(--soft);font-weight:600;font-size:13px;padding:10px 16px;
+  border-radius:var(--r) var(--r) 0 0;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink);background:var(--raised)}
+
+/* resumo */
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.stat{flex:1;min-width:150px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r);padding:12px 15px}
+.stat__l{font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.stat__v{font-family:var(--fm);font-size:18px;font-weight:600;margin-top:4px}
+.stat.warn{border-color:var(--money)}.stat.warn .stat__v{color:var(--money)}
+.stat.ok .stat__v{color:var(--struct)}
+
+/* card de atividade */
+.act{background:var(--raised);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.act.open{border-color:var(--ink)}
+.act__head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.act__code{font-family:var(--fm);font-size:12px;font-weight:600;color:var(--struct);min-width:38px}
+.act__name{flex:1;font-weight:600;font-size:14.5px}
+.act__val{font-family:var(--fm);font-size:13.5px;font-weight:600;white-space:nowrap}
+.pill{font-family:var(--fm);font-size:10.5px;padding:3px 8px;border-radius:20px;white-space:nowrap;font-weight:600}
+.pill--ok{background:var(--struct-bg);color:var(--struct)}
+.pill--warn{background:var(--money-bg);color:var(--money)}
+.pill--neutral{background:var(--paper);color:var(--soft)}
+.chev{font-family:var(--fm);color:var(--soft);font-size:12px;transition:transform .15s}
+.act.open .chev{transform:rotate(90deg)}
+.act__body{display:none;padding:4px 14px 16px;border-top:1px dashed var(--line)}
+.act.open .act__body{display:block}
+.act__row{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.act__row .field{flex:1;min-width:130px;margin:0}
+
+/* grupos de pagamento */
+.group{border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;margin-bottom:10px;background:var(--paper)}
+.group__top{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.group__top .field{margin:0}
+.group__base{font-family:var(--fm);font-size:11.5px;color:var(--soft);margin:10px 0 8px;
+  padding-top:9px;border-top:1px dashed var(--line2)}
+.group__base b{color:var(--ink)}
+.parcelas{display:flex;gap:8px;flex-wrap:wrap}
+.parcela{background:var(--raised);border:1px solid var(--line2);border-radius:var(--r);padding:8px 9px;
+  display:flex;flex-direction:column;gap:5px;min-width:148px;position:relative}
+.parcela.resized{background:var(--signal-bg);border-color:var(--signal)}
+.parcela__label{font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.parcela input[type=number]{width:100%;font-family:var(--fm);font-weight:600;font-size:13px;padding:4px 6px}
+.parcela select{width:100%;font-size:11.5px;padding:4px 6px;font-family:var(--fm)}
+.mini{background:transparent;border:none;color:var(--soft);font-size:11px;padding:0 2px;line-height:1}
+.mini:hover{color:var(--ink)}
+.mini.on{color:var(--signal)}
+
+/* linha do tempo */
+.tl-head{display:grid;gap:3px;margin-bottom:6px;font-family:var(--fm);font-size:10px;
+  color:var(--soft);text-align:center}
+.tl-row{display:grid;gap:3px;margin-bottom:3px;align-items:stretch}
+.tl-label{font-size:12.5px;padding:6px 8px;background:var(--raised);border:1px solid var(--line);
+  border-radius:var(--r);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-label span{font-family:var(--fm);font-size:10.5px;color:var(--struct);margin-right:6px}
+.tl-cell{border:1px solid var(--line);border-radius:var(--r);min-height:32px;display:flex;
+  align-items:center;justify-content:center;font-family:var(--fm);font-size:10.5px;background:var(--raised)}
+.tl-cell.has{color:#fff;font-weight:600;border-color:transparent}
+.tl-foot{display:grid;gap:3px;margin-top:8px;font-family:var(--fm);font-size:11px;font-weight:600;text-align:center}
+.tl-foot div{background:var(--ink);color:var(--paper);padding:7px 4px;border-radius:var(--r)}
+
+/* fluxo de caixa */
+.flux-row{display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.flux-label{font-family:var(--fm);font-size:11.5px;min-width:58px;color:var(--soft)}
+.flux-track{flex:1;background:var(--raised);border:1px solid var(--line);border-radius:var(--r);height:30px;position:relative;overflow:hidden}
+.flux-bar{height:100%;background:var(--struct);transition:width .3s}
+.flux-val{font-family:var(--fm);font-size:12px;font-weight:600;min-width:112px;text-align:right}
+
+/* tabela clássica */
+.scroll{border:1px solid var(--ink);border-radius:var(--r);overflow:auto;max-height:66vh;background:var(--raised)}
+table.cl{border-collapse:separate;border-spacing:0;font-family:var(--fm);font-size:11.5px;width:100%}
+table.cl th,table.cl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 7px;white-space:nowrap}
+table.cl thead th{background:var(--ink);color:var(--paper);font-family:var(--fb);font-weight:600;
+  font-size:10.5px;position:sticky;top:0;z-index:3}
+table.cl thead tr.wk th{background:var(--paper);color:var(--soft);font-size:9.5px;top:27px;font-weight:500}
+table.cl thead tr.mo th.mh{background:var(--struct);text-align:center}
+table.cl td.num{text-align:right}
+table.cl tfoot td{background:var(--ink);color:var(--paper);font-weight:600;position:sticky;bottom:0;text-align:right}
+.sc{position:sticky;left:0;background:var(--raised);z-index:2}
+thead .sc,tfoot .sc{background:var(--ink);z-index:5;text-align:left}
+.cell-hit{background:var(--struct-bg)}
+.cell-hit.res{background:var(--signal-bg);box-shadow:inset 0 0 0 1px var(--signal)}
+
+.section-title{font-family:var(--fd);font-size:14px;margin:20px 0 10px;font-weight:600}
+.muted{color:var(--soft);font-size:12.5px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.save-ind{font-family:var(--fm);font-size:11px;opacity:.7}
+.save-ind.saving{color:var(--signal);opacity:1}
+.save-ind.saved{color:#9FD3B8;opacity:1}
+
+@media(max-width:640px){
+  .act__head{flex-wrap:wrap}
+  .act__name{min-width:100%;order:3}
+}
+</style>
+</head>
+<body>
+
+<div class="banner" id="demoBanner" style="display:none;">
+  <b>MODO DEMONSTRAÇÃO</b> — nada está sendo salvo. Preencha as chaves do Firebase no código para ativar login e salvamento.
+</div>
+
+<!-- ===== LOGIN ===== -->
+<section id="vAuth">
+  <div class="topbar"><div class="topbar__mark">PRANCHETA</div>
+    <div class="topbar__meta"><span>cronograma físico-financeiro de obra</span></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>Entrar</h1>
+      <p class="auth-sub">acesso restrito · seus projetos ficam salvos na sua conta</p>
+      <div class="msg" id="authMsg"></div>
+      <div class="field"><label for="email">E-mail</label><input type="email" id="email" placeholder="voce@exemplo.com"></div>
+      <div class="field"><label for="pass">Senha</label><input type="password" id="pass" placeholder="••••••••"></div>
+      <div class="auth-actions">
+        <button class="btn" id="btnLogin">Entrar</button>
+        <button class="btn btn--ghost" id="btnSignup">Criar minha conta</button>
+      </div>
+      <p class="auth-note" id="authNote">Primeiro acesso? Use "Criar minha conta" com o e-mail e a senha que quiser.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HUB ===== -->
+<section id="vHub" style="display:none;">
+  <div class="topbar">
+    <div class="topbar__mark">PRANCHETA</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="topbar__meta"><span>conta <b id="userEmail">—</b></span></div>
+      <button class="btn btn--light btn--sm" id="btnLogout">Sair</button>
+    </div>
+  </div>
+  <div class="page">
+    <div class="hub-head"><h2>Meus projetos</h2><button class="btn" id="btnNew">+ Novo projeto</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none;">
+      <b>Nenhum projeto ainda.</b><br>Crie o primeiro cronograma — você escolhe começar do zero ou com as etapas padrão de obra.
+    </div>
+  </div>
+</section>
+
+<!-- ===== PROJETO ===== -->
+<section id="vProj" style="display:none;">
+  <div class="topbar">
+    <div class="topbar__mark"><a href="#" id="back" style="text-decoration:none;">← PRANCHETA</a></div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="topbar__meta"><span id="metaName">—</span><span id="metaClient"></span></div>
+      <span class="save-ind" id="saveInd">tudo salvo</span>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="toolbar">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="field" style="margin:0;"><label for="pName">Projeto</label><input type="text" id="pName" style="width:220px;"></div>
+        <div class="field" style="margin:0;"><label for="pClient">Cliente</label><input type="text" id="pClient" style="width:200px;"></div>
+        <div class="field" style="margin:0;"><label for="pMonths">Duração (meses)</label><input type="number" id="pMonths" min="1" max="36" style="width:120px;"></div>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="atv">Atividades</button>
+      <button class="tab" data-tab="tl">Linha do tempo</button>
+      <button class="tab" data-tab="fx">Fluxo de caixa</button>
+      <button class="tab" data-tab="cl">Planilha</button>
+    </div>
+
+    <div id="tab-atv">
+      <div class="toolbar">
+        <p class="muted" style="margin:0;">Clique numa atividade para abrir. As parcelas são geradas pela condição de pagamento — você só ajusta em qual semana cada uma cai.</p>
+        <button class="btn btn--sm" id="btnAddAct">+ Atividade</button>
+      </div>
+      <div id="actList"></div>
+      <button class="btn btn--ghost btn--sm" id="btnAddAct2" style="margin-top:8px;">+ Atividade</button>
+    </div>
+
+    <div id="tab-tl" style="display:none;">
+      <p class="muted" style="margin-top:0;">Onde o dinheiro de cada atividade cai ao longo da obra. A intensidade da cor acompanha o valor.</p>
+      <div id="timeline"></div>
+    </div>
+
+    <div id="tab-fx" style="display:none;">
+      <p class="muted" style="margin-top:0;">Quanto sai por mês, e o acumulado.</p>
+      <div id="flux"></div>
+    </div>
+
+    <div id="tab-cl" style="display:none;">
+      <p class="muted" style="margin-top:0;">A visão de planilha, para conferir ou imprimir. Aqui é só leitura — a edição acontece na aba Atividades.</p>
+      <div class="scroll"><table class="cl" id="clTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- modal novo projeto -->
+<div class="backdrop" id="modalNew">
+  <div class="modal">
+    <h2>Novo projeto</h2>
+    <div class="field"><label for="npName">Nome do projeto</label><input type="text" id="npName" placeholder="Ex.: Residência Almeida"></div>
+    <div class="field"><label for="npClient">Cliente</label><input type="text" id="npClient" placeholder="Ex.: Família Almeida"></div>
+    <div class="field"><label for="npMonths">Duração prevista (meses)</label><input type="number" id="npMonths" value="8" min="1" max="36"></div>
+    <div class="field"><label for="npBase">Começar com</label>
+      <select id="npBase">
+        <option value="padrao">As 25 etapas padrão de obra</option>
+        <option value="vazio">Projeto em branco</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn--ghost" id="npCancel">Cancelar</button>
+      <button class="btn" id="npCreate">Criar projeto</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===========================================================
+   CONFIGURAÇÃO DO FIREBASE — troque "COLE_AQUI" pelas chaves
+   do seu projeto. Sem isso, roda em modo demonstração.
+   =========================================================== */
+const firebaseConfig = {
+  apiKey:"AIzaSyDM_eUyhq1_ZmI4bo3uUTfXpaS94V-Ybtc",
+  authDomain:"ketcy-cronograma.firebaseapp.com",
+  projectId:"ketcy-cronograma",
+  storageBucket:"ketcy-cronograma.firebasestorage.app",
+  messagingSenderId:"413745705166",
+  appId:"1:413745705166:web:3afc535a62b31bf8bba09f"
+};
+const DEMO = firebaseConfig.apiKey === "COLE_AQUI";
+let auth=null, db=null;
+if(!DEMO){ firebase.initializeApp(firebaseConfig); auth=firebase.auth(); db=firebase.firestore(); }
+else{
+  document.getElementById('demoBanner').style.display='block';
+  document.getElementById('authNote').innerHTML='Modo demonstração — clique em <b>Entrar</b> com qualquer coisa para explorar.';
+}
+
+/* ---------- estado ---------- */
+let projects=[], current=null, currentId=null, saveTimer=null, openActs=new Set();
+const fmt = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtc = v => (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+const uid = () => Math.random().toString(36).slice(2,10);
+const esc = s => { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; };
+const show = v => { ['vAuth','vHub','vProj'].forEach(x=>document.getElementById(x).style.display = x===v?'block':'none'); scrollTo(0,0); };
+
+/* ---------- regras de pagamento ---------- */
+const RULES = {
+  meiomeio:{ label:'50% na compra + 50% na entrega', parts:()=>[{label:'compra',pct:.5},{label:'entrega',pct:.5}] },
+  avista:  { label:'À vista (1x)',                    parts:()=>[{label:'à vista',pct:1}] },
+  entrada: { label:'Entrada + N parcelas',            needsN:true,
+             parts:n=>{ const p=[{label:'entrada',pct:1/(n+1)}];
+               for(let i=1;i<=n;i++) p.push({label:`${i}ª de ${n}`,pct:1/(n+1)}); return p; } },
+  sementrada:{ label:'Sem entrada, N parcelas',       needsN:true,
+             parts:n=>{ const p=[]; for(let i=1;i<=n;i++) p.push({label:`${i}ª de ${n}`,pct:1/n}); return p; } },
+  livre:   { label:'Personalizado (eu defino)',       free:true, parts:()=>[] }
+};
+
+function groupBase(item, g){ return (Number(item.value)||0) * ((Number(g.pct)||0)/100); }
+
+function regenParcelas(item, g){
+  const rule = RULES[g.ruleType];
+  if(!rule || rule.free) return;
+  const n = Math.max(1, Number(g.n)||1);
+  const parts = rule.parts(n);
+  const base = groupBase(item,g);
+  const old = g.parcelas || [];
+  g.parcelas = parts.map((p,i) => ({
+    id: old[i]?.id || uid(),
+    label: p.label,
+    valor: Math.round(base*p.pct*100)/100,
+    semana: old[i]?.semana ?? Math.min(current.monthsCount*4, 1 + i*2),
+    resized: old[i]?.resized || false
+  }));
+}
+
+const groupTotal = g => (g.parcelas||[]).reduce((s,p)=>s+(Number(p.valor)||0),0);
+const itemAlloc  = it => (it.groups||[]).reduce((s,g)=>s+groupTotal(g),0);
+const itemPct    = it => (it.groups||[]).reduce((s,g)=>s+(Number(g.pct)||0),0);
+const itemOk     = it => Math.abs(itemAlloc(it)-(Number(it.value)||0)) <= 0.01;
+
+function weekTotals(){
+  const n = current.monthsCount*4, arr = new Array(n).fill(0);
+  current.items.forEach(it => (it.groups||[]).forEach(g => (g.parcelas||[]).forEach(p => {
+    const w = (Number(p.semana)||1)-1;
+    if(w>=0 && w<n) arr[w] += Number(p.valor)||0;
+  })));
+  return arr;
+}
+function itemWeekTotals(it){
+  const n = current.monthsCount*4, arr = new Array(n).fill(0), res = new Array(n).fill(false);
+  (it.groups||[]).forEach(g => (g.parcelas||[]).forEach(p => {
+    const w = (Number(p.semana)||1)-1;
+    if(w>=0 && w<n){ arr[w] += Number(p.valor)||0; if(p.resized) res[w]=true; }
+  }));
+  return {arr,res};
+}
+const weekLabel = w => `Mês ${Math.ceil(w/4)} · sem ${((w-1)%4)+1}`;
+
+/* ---------- login ---------- */
+const errMap = {'auth/invalid-email':'E-mail inválido.','auth/user-not-found':'Não encontrei conta com esse e-mail.',
+  'auth/wrong-password':'Senha incorreta.','auth/invalid-credential':'E-mail ou senha incorretos.',
+  'auth/email-already-in-use':'Já existe conta com esse e-mail — tente entrar.','auth/weak-password':'A senha precisa ter ao menos 6 caracteres.'};
+const authErr = m => { const e=document.getElementById('authMsg'); e.textContent=m; e.className='msg show'; };
+
+btnLogin.onclick = () => { if(DEMO) return enterDemo();
+  if(!email.value.trim()||!pass.value) return authErr('Preencha e-mail e senha.');
+  auth.signInWithEmailAndPassword(email.value.trim(),pass.value).catch(x=>authErr(errMap[x.code]||'Não consegui entrar.')); };
+btnSignup.onclick = () => { if(DEMO) return enterDemo();
+  if(!email.value.trim()||!pass.value) return authErr('Preencha e-mail e senha.');
+  auth.createUserWithEmailAndPassword(email.value.trim(),pass.value).catch(x=>authErr(errMap[x.code]||'Não consegui criar a conta.')); };
+btnLogout.onclick = () => DEMO ? show('vAuth') : auth.signOut();
+
+function enterDemo(){
+  userEmail.textContent='demonstração';
+  if(!projects.length) projects=[demoProject()];
+  renderHub(); show('vHub');
+}
+if(!DEMO) auth.onAuthStateChanged(u => {
+  if(u){ userEmail.textContent=u.email; loadProjects(u.uid); show('vHub'); } else show('vAuth');
+});
+
+/* ---------- hub ---------- */
+function loadProjects(u){
+  db.collection('projects').where('ownerUid','==',u).orderBy('createdAt','desc')
+    .onSnapshot(s => { projects = s.docs.map(d=>({id:d.id,...d.data()})); renderHub(); });
+}
+function renderHub(){
+  grid.innerHTML='';
+  if(!projects.length){ empty.style.display='block'; return; }
+  empty.style.display='none';
+  projects.forEach(p => {
+    const tot = (p.items||[]).reduce((s,i)=>s+(Number(i.value)||0),0);
+    const d = document.createElement('div');
+    d.className='pcard';
+    d.innerHTML = `<div class="pcard__code">#${String(p.id).slice(0,6).toUpperCase()} · ${p.monthsCount||8} meses</div>
+      <h3>${esc(p.name||'Sem nome')}</h3><p>${esc(p.client||'Cliente não informado')}</p>
+      <div class="pcard__val">${fmt(tot)}</div>
+      <div style="display:flex;gap:8px;"><button class="btn btn--sm" data-open="${p.id}">Abrir</button>
+      <button class="btn btn--danger btn--sm" data-del="${p.id}">Excluir</button></div>`;
+    grid.appendChild(d);
+  });
+  grid.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProject(b.dataset.open)});
+  grid.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    if(!confirm('Excluir este projeto e todo o cronograma dele?')) return;
+    if(DEMO){ projects=projects.filter(p=>p.id!==b.dataset.del); renderHub(); }
+    else db.collection('projects').doc(b.dataset.del).delete();
+  });
+}
+btnNew.onclick=()=>modalNew.classList.add('show');
+npCancel.onclick=()=>modalNew.classList.remove('show');
+npCreate.onclick=()=>{
+  const name=npName.value.trim(); if(!name) return alert('Dê um nome ao projeto.');
+  const months=Math.max(1,Number(npMonths.value)||8);
+  const data={name, client:npClient.value.trim(), monthsCount:months,
+    items: npBase.value==='padrao' ? defaultItems() : []};
+  modalNew.classList.remove('show'); npName.value=''; npClient.value='';
+  if(DEMO){ const p={id:uid(),...data}; projects.unshift(p); renderHub(); openProject(p.id); }
+  else db.collection('projects').add({...data, ownerUid:auth.currentUser.uid,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(d=>openProject(d.id));
+};
+
+/* ---------- abrir projeto ---------- */
+back.onclick=e=>{e.preventDefault(); renderHub(); show('vHub');};
+function openProject(id){
+  currentId=id; openActs=new Set();
+  const go=()=>{ current.monthsCount=current.monthsCount||8; current.items=current.items||[];
+    pName.value=current.name||''; pClient.value=current.client||''; pMonths.value=current.monthsCount;
+    renderAll(); show('vProj'); };
+  if(DEMO){ current=projects.find(p=>p.id===id); go(); }
+  else db.collection('projects').doc(id).get().then(d=>{
+    if(!d.exists) return alert('Projeto não encontrado.');
+    current=d.data(); go();
+  });
+}
+
+/* ---------- abas ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  ['atv','tl','fx','cl'].forEach(k =>
+    document.getElementById('tab-'+k).style.display = k===t.dataset.tab ? 'block' : 'none');
+  if(t.dataset.tab==='tl') renderTimeline();
+  if(t.dataset.tab==='fx') renderFlux();
+  if(t.dataset.tab==='cl') renderClassic();
+});
+
+/* ---------- render geral ---------- */
+function renderAll(){
+  metaName.textContent = current.name||'sem nome';
+  metaClient.textContent = current.client ? '· '+current.client : '';
+  renderStats(); renderActs();
+  const active = document.querySelector('.tab.active').dataset.tab;
+  if(active==='tl') renderTimeline();
+  if(active==='fx') renderFlux();
+  if(active==='cl') renderClassic();
+}
+
+function renderStats(){
+  const contrat = current.items.reduce((s,i)=>s+(Number(i.value)||0),0);
+  const aloc = current.items.reduce((s,i)=>s+itemAlloc(i),0);
+  const diff = contrat-aloc;
+  const withVal = current.items.filter(i=>Number(i.value)>0);
+  const ok = withVal.filter(itemOk).length;
+  const closed = withVal.length && ok===withVal.length;
+  stats.innerHTML = `
+    <div class="stat"><div class="stat__l">Total da obra</div><div class="stat__v">${fmt(contrat)}</div></div>
+    <div class="stat"><div class="stat__l">Distribuído no cronograma</div><div class="stat__v">${fmt(aloc)}</div></div>
+    <div class="stat ${Math.abs(diff)>0.01?'warn':'ok'}"><div class="stat__l">Falta distribuir</div><div class="stat__v">${fmt(diff)}</div></div>
+    <div class="stat ${closed?'ok':''}"><div class="stat__l">Atividades fechadas</div><div class="stat__v">${ok} / ${withVal.length}</div></div>`;
+}
+
+/* ---------- atividades ---------- */
+function renderActs(){
+  actList.innerHTML = current.items.map((it,i)=>actHtml(it,i)).join('');
+  current.items.forEach((it,i)=>{
+    setV(`[data-f="name"][data-i="${i}"]`, it.activity);
+    (it.groups||[]).forEach((g,gi)=> setV(`[data-f="glabel"][data-i="${i}"][data-g="${gi}"]`, g.label));
+  });
+}
+function setV(sel,v){ const e=document.querySelector(sel); if(e) e.value=v||''; }
+
+function actHtml(it,i){
+  const alloc=itemAlloc(it), val=Number(it.value)||0, ok=itemOk(it), pct=itemPct(it);
+  const isOpen=openActs.has(it.id);
+  let pill;
+  if(!val) pill=`<span class="pill pill--neutral">sem valor</span>`;
+  else if(ok) pill=`<span class="pill pill--ok">fecha</span>`;
+  else pill=`<span class="pill pill--warn">falta ${fmt(val-alloc)}</span>`;
+
+  const groups=(it.groups||[]).map((g,gi)=>groupHtml(it,i,g,gi)).join('');
+  const pctWarn = Math.abs(pct-100)>0.01 && (it.groups||[]).length
+    ? `<p class="muted" style="color:var(--money);margin:0 0 10px;">Os grupos somam ${pct}% do valor da atividade — ajuste para 100% ou adicione outro grupo.</p>` : '';
+
+  return `<div class="act ${isOpen?'open':''}" data-act="${it.id}">
+    <div class="act__head" data-toggle="${it.id}">
+      <span class="chev">▸</span>
+      <span class="act__code">${esc(it.code)||'—'}</span>
+      <span class="act__name">${esc(it.activity)||'Nova atividade'}</span>
+      ${pill}
+      <span class="act__val">${fmt(val)}</span>
+    </div>
+    <div class="act__body">
+      <div class="act__row">
+        <div class="field" style="max-width:90px;"><label>Item</label>
+          <input type="text" data-f="code" data-i="${i}" value="${(it.code||'').replace(/"/g,'&quot;')}" placeholder="3.1"></div>
+        <div class="field" style="flex:2;"><label>Atividade</label>
+          <input type="text" data-f="name" data-i="${i}" placeholder="Ex.: Sapatas"></div>
+        <div class="field" style="max-width:160px;"><label>Valor total (R$)</label>
+          <input type="number" step="0.01" data-f="value" data-i="${i}" value="${val||''}" placeholder="0,00"></div>
+      </div>
+      ${pctWarn}
+      ${groups}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        <button class="btn btn--ghost btn--xs" data-addgroup="${i}">+ Grupo de pagamento</button>
+        <button class="btn btn--danger btn--xs" data-delact="${i}">Excluir atividade</button>
+      </div>
+    </div></div>`;
+}
+
+function groupHtml(it,i,g,gi){
+  const base=groupBase(it,g), tot=groupTotal(g), free=RULES[g.ruleType]?.free;
+  const diff=base-tot;
+  const opts=Object.entries(RULES).map(([k,r])=>`<option value="${k}" ${g.ruleType===k?'selected':''}>${r.label}</option>`).join('');
+  const needsN=RULES[g.ruleType]?.needsN;
+  const many=(it.groups||[]).length>1;
+
+  const parcelas=(g.parcelas||[]).map((p,pi)=>{
+    let sel='';
+    for(let w=1;w<=current.monthsCount*4;w++)
+      sel+=`<option value="${w}" ${Number(p.semana)===w?'selected':''}>${weekLabel(w)}</option>`;
+    return `<div class="parcela ${p.resized?'resized':''}">
+      <div class="parcela__label"><span>${esc(p.label)}</span>
+        <span style="display:flex;gap:2px;">
+          <button class="mini ${p.resized?'on':''}" data-flag="${i}|${gi}|${pi}" title="prazo redimensionado">◈</button>
+          ${free?`<button class="mini" data-delpar="${i}|${gi}|${pi}" title="remover parcela">×</button>`:''}
+        </span></div>
+      <input type="number" step="0.01" data-f="pval" data-k="${i}|${gi}|${pi}" value="${p.valor||''}">
+      <select data-f="psem" data-k="${i}|${gi}|${pi}">${sel}</select>
+    </div>`;
+  }).join('');
+
+  return `<div class="group">
+    <div class="group__top">
+      <div class="field" style="flex:2;min-width:150px;"><label>Do que se trata</label>
+        <input type="text" data-f="glabel" data-i="${i}" data-g="${gi}" placeholder="${gi===0?'Ex.: Serviço completo':'Ex.: Blocos'}"></div>
+      <div class="field" style="width:96px;"><label>% do valor</label>
+        <input type="number" step="0.01" data-f="gpct" data-k="${i}|${gi}" value="${g.pct}"></div>
+      <div class="field" style="flex:2;min-width:190px;"><label>Condição de pagamento</label>
+        <select data-f="grule" data-k="${i}|${gi}">${opts}</select></div>
+      ${needsN?`<div class="field" style="width:80px;"><label>Nº parcelas</label>
+        <input type="number" min="1" max="24" data-f="gn" data-k="${i}|${gi}" value="${g.n||1}"></div>`:''}
+      ${many?`<button class="btn btn--danger btn--xs" data-delgroup="${i}|${gi}" style="margin-bottom:1px;">remover</button>`:''}
+    </div>
+    <div class="group__base">
+      base deste grupo: <b>${fmt(base)}</b> · em parcelas: <b>${fmt(tot)}</b>
+      ${Math.abs(diff)>0.01?` · <span style="color:var(--money);">diferença de ${fmt(diff)}</span>`:''}
+      ${free?` · <button class="btn btn--ghost btn--xs" data-addpar="${i}|${gi}">+ parcela</button>`:''}
+    </div>
+    <div class="parcelas">${parcelas||'<span class="muted">Escolha uma condição de pagamento para gerar as parcelas.</span>'}</div>
+  </div>`;
+}
+
+/* ---------- interações ---------- */
+actList.addEventListener('click', e => {
+  const tog=e.target.closest('[data-toggle]');
+  if(tog && !e.target.closest('input,select,button')){
+    const id=tog.dataset.toggle;
+    openActs.has(id)?openActs.delete(id):openActs.add(id);
+    tog.closest('.act').classList.toggle('open');
+    return;
+  }
+  const b=e.target.closest('button'); if(!b) return;
+  const P = s => s.split('|').map(Number);
+
+  if(b.dataset.addgroup!==undefined){
+    const it=current.items[+b.dataset.addgroup];
+    const used=itemPct(it);
+    const g={id:uid(),label:'',pct:Math.max(0,Math.round((100-used)*100)/100),ruleType:'meiomeio',n:1,parcelas:[]};
+    regenParcelas(it,g); it.groups.push(g); redraw();
+  }
+  else if(b.dataset.delgroup){ const [i,gi]=P(b.dataset.delgroup);
+    current.items[i].groups.splice(gi,1); redraw(); }
+  else if(b.dataset.delact!==undefined){
+    const it=current.items[+b.dataset.delact];
+    if(confirm(`Excluir "${it.activity||it.code||'esta atividade'}"?`)){ current.items.splice(+b.dataset.delact,1); redraw(); } }
+  else if(b.dataset.flag){ const [i,gi,pi]=P(b.dataset.flag);
+    const p=current.items[i].groups[gi].parcelas[pi]; p.resized=!p.resized; redraw(); }
+  else if(b.dataset.addpar){ const [i,gi]=P(b.dataset.addpar);
+    const g=current.items[i].groups[gi];
+    g.parcelas.push({id:uid(),label:`parcela ${g.parcelas.length+1}`,valor:0,semana:1,resized:false}); redraw(); }
+  else if(b.dataset.delpar){ const [i,gi,pi]=P(b.dataset.delpar);
+    current.items[i].groups[gi].parcelas.splice(pi,1); redraw(); }
+});
+
+actList.addEventListener('input', e => {
+  const t=e.target, f=t.dataset.f; if(!f) return;
+  const K = s => s.split('|').map(Number);
+
+  if(f==='code'){ current.items[+t.dataset.i].code=t.value; softHead(+t.dataset.i); }
+  else if(f==='name'){ current.items[+t.dataset.i].activity=t.value; softHead(+t.dataset.i); }
+  else if(f==='value'){
+    const it=current.items[+t.dataset.i];
+    it.value=parseFloat(t.value)||0;
+    (it.groups||[]).forEach(g=>regenParcelas(it,g));
+    redraw(true);
+  }
+  else if(f==='glabel'){ const it=current.items[+t.dataset.i]; it.groups[+t.dataset.g].label=t.value; }
+  else if(f==='gpct'){ const [i,gi]=K(t.dataset.k); const it=current.items[i];
+    it.groups[gi].pct=parseFloat(t.value)||0; regenParcelas(it,it.groups[gi]); redraw(true); }
+  else if(f==='gn'){ const [i,gi]=K(t.dataset.k); const it=current.items[i];
+    it.groups[gi].n=Math.max(1,parseInt(t.value)||1); regenParcelas(it,it.groups[gi]); redraw(true); }
+  else if(f==='pval'){ const [i,gi,pi]=K(t.dataset.k);
+    current.items[i].groups[gi].parcelas[pi].valor=parseFloat(t.value)||0; softTotals(i,gi); }
+  scheduleSave();
+});
+
+actList.addEventListener('change', e => {
+  const t=e.target, f=t.dataset.f; if(!f) return;
+  const K = s => s.split('|').map(Number);
+  if(f==='grule'){ const [i,gi]=K(t.dataset.k); const it=current.items[i];
+    it.groups[gi].ruleType=t.value;
+    if(RULES[t.value].free) it.groups[gi].parcelas=it.groups[gi].parcelas||[];
+    else regenParcelas(it,it.groups[gi]);
+    redraw(); }
+  else if(f==='psem'){ const [i,gi,pi]=K(t.dataset.k);
+    current.items[i].groups[gi].parcelas[pi].semana=Number(t.value); }
+  scheduleSave();
+});
+
+// atualizações leves, sem redesenhar o card aberto (não perde o foco de digitação)
+function softHead(i){
+  const it=current.items[i];
+  const head=document.querySelector(`[data-act="${it.id}"] .act__head`);
+  if(head){ head.querySelector('.act__code').textContent=it.code||'—';
+    head.querySelector('.act__name').textContent=it.activity||'Nova atividade'; }
+}
+function softTotals(i,gi){
+  const it=current.items[i];
+  const head=document.querySelector(`[data-act="${it.id}"] .act__head`);
+  if(head){
+    const val=Number(it.value)||0, alloc=itemAlloc(it), pill=head.querySelector('.pill');
+    head.querySelector('.act__val').textContent=fmt(val);
+    if(!val){ pill.className='pill pill--neutral'; pill.textContent='sem valor'; }
+    else if(itemOk(it)){ pill.className='pill pill--ok'; pill.textContent='fecha'; }
+    else { pill.className='pill pill--warn'; pill.textContent='falta '+fmt(val-alloc); }
+  }
+  const g=it.groups[gi];
+  const base=groupBase(it,g), tot=groupTotal(g), diff=base-tot;
+  const el=document.querySelectorAll(`[data-act="${it.id}"] .group__base`)[gi];
+  if(el) el.innerHTML=`base deste grupo: <b>${fmt(base)}</b> · em parcelas: <b>${fmt(tot)}</b>`+
+    (Math.abs(diff)>0.01?` · <span style="color:var(--money);">diferença de ${fmt(diff)}</span>`:'')+
+    (RULES[g.ruleType]?.free?` · <button class="btn btn--ghost btn--xs" data-addpar="${i}|${gi}">+ parcela</button>`:'');
+  renderStats();
+}
+function redraw(keepFocus){
+  const el=document.activeElement;
+  const sig=el&&el.dataset?`${el.dataset.f}|${el.dataset.i||''}|${el.dataset.k||''}|${el.dataset.g||''}`:null;
+  renderStats(); renderActs();
+  if(keepFocus&&sig){
+    const back=[...document.querySelectorAll('#actList [data-f]')].find(x=>
+      `${x.dataset.f}|${x.dataset.i||''}|${x.dataset.k||''}|${x.dataset.g||''}`===sig);
+    if(back){ back.focus(); if(back.setSelectionRange&&back.type!=='number'){} }
+  }
+  scheduleSave();
+}
+
+btnAddAct.onclick=btnAddAct2.onclick=()=>{
+  const it={id:uid(),code:'',activity:'',value:0,
+    groups:[{id:uid(),label:'',pct:100,ruleType:'meiomeio',n:1,parcelas:[]}]};
+  regenParcelas(it,it.groups[0]);
+  current.items.push(it); openActs.add(it.id); redraw();
+  setTimeout(()=>{ const c=document.querySelector(`[data-act="${it.id}"]`); c&&c.scrollIntoView({behavior:'smooth',block:'center'}); },40);
+};
+
+pName.oninput=e=>{ current.name=e.target.value; metaName.textContent=current.name||'sem nome'; scheduleSave(); };
+pClient.oninput=e=>{ current.client=e.target.value; metaClient.textContent=current.client?'· '+current.client:''; scheduleSave(); };
+pMonths.onchange=e=>{
+  const n=Math.max(1,Math.min(36,Number(e.target.value)||8));
+  current.monthsCount=n; e.target.value=n;
+  const max=n*4;
+  current.items.forEach(it=>(it.groups||[]).forEach(g=>(g.parcelas||[]).forEach(p=>{ if(p.semana>max) p.semana=max; })));
+  renderAll(); scheduleSave();
+};
+
+/* ---------- linha do tempo ---------- */
+function renderTimeline(){
+  const n=current.monthsCount;
+  const cols=`grid-template-columns:200px repeat(${n},minmax(56px,1fr));`;
+  const monthOf = it => { const {arr,res}=itemWeekTotals(it);
+    const m=new Array(n).fill(0), r=new Array(n).fill(false);
+    arr.forEach((v,w)=>{ const mi=Math.floor(w/4); m[mi]+=v; if(res[w]) r[mi]=true; });
+    return {m,r}; };
+  const all=current.items.map(monthOf);
+  const max=Math.max(1,...all.flatMap(x=>x.m));
+
+  let html=`<div class="tl-head" style="${cols}"><div></div>`;
+  for(let i=1;i<=n;i++) html+=`<div>MÊS ${i}</div>`;
+  html+=`</div>`;
+
+  current.items.forEach((it,i)=>{
+    const {m,r}=all[i];
+    html+=`<div class="tl-row" style="${cols}">
+      <div class="tl-label"><span>${esc(it.code)}</span>${esc(it.activity)||'—'}</div>`;
+    m.forEach((v,mi)=>{
+      if(!v){ html+=`<div class="tl-cell"></div>`; return; }
+      const a=0.25+0.75*(v/max);
+      const bg=r[mi]?`rgba(201,138,34,${a})`:`rgba(62,98,89,${a})`;
+      html+=`<div class="tl-cell has" style="background:${bg};" title="${fmt(v)}">${fmtc(v/1000)}k</div>`;
+    });
+    html+=`</div>`;
+  });
+
+  const totals=new Array(n).fill(0);
+  all.forEach(x=>x.m.forEach((v,mi)=>totals[mi]+=v));
+  html+=`<div class="tl-foot" style="${cols}"><div style="text-align:left;">TOTAL POR MÊS</div>`;
+  totals.forEach(v=>html+=`<div>${v?fmtc(v/1000)+'k':'—'}</div>`);
+  html+=`</div><p class="muted" style="margin-top:12px;">Valores em milhares. Passe o mouse para ver o valor exato. Âmbar = tem parcela marcada como prazo redimensionado.</p>`;
+  timeline.innerHTML=html;
+}
+
+/* ---------- fluxo de caixa ---------- */
+function renderFlux(){
+  const n=current.monthsCount, w=weekTotals(), months=new Array(n).fill(0);
+  w.forEach((v,i)=>months[Math.floor(i/4)]+=v);
+  const max=Math.max(1,...months);
+  let acc=0;
+  let html='';
+  months.forEach((v,i)=>{
+    acc+=v;
+    html+=`<div class="flux-row">
+      <div class="flux-label">MÊS ${i+1}</div>
+      <div class="flux-track"><div class="flux-bar" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+      <div class="flux-val">${fmt(v)}</div>
+      <div class="flux-val muted" style="min-width:120px;">acum. ${fmt(acc)}</div>
+    </div>`;
+  });
+  const total=months.reduce((a,b)=>a+b,0);
+  const pico=months.indexOf(max)+1;
+  html+=`<p class="muted" style="margin-top:16px;">Total distribuído: <b>${fmt(total)}</b> · mês de maior desembolso: <b>MÊS ${pico}</b> (${fmt(max)}).</p>`;
+  flux.innerHTML=html;
+}
+
+/* ---------- planilha (leitura) ---------- */
+function renderClassic(){
+  const n=current.monthsCount*4;
+  let mo=`<tr class="mo"><th class="sc" rowspan="2">Item</th><th class="sc" rowspan="2" style="left:56px;">Atividade</th>
+    <th rowspan="2">Valor</th><th rowspan="2">Condição</th>`;
+  for(let i=1;i<=current.monthsCount;i++) mo+=`<th class="mh" colspan="4">MÊS ${i}</th>`;
+  mo+=`<th rowspan="2">Total</th></tr><tr class="wk">`;
+  for(let c=1;c<=n;c++) mo+=`<th>${c}</th>`;
+  mo+='</tr>';
+
+  let body='';
+  current.items.forEach(it=>{
+    const {arr,res}=itemWeekTotals(it);
+    const cond=(it.groups||[]).map(g=>{
+      const r=RULES[g.ruleType]?.label||'';
+      const nm=g.label?`${g.label} (${g.pct}%): `:'';
+      return nm+r.replace('N parcelas',`${g.n}x`).replace('Entrada +',`entrada +`);
+    }).join(' · ');
+    body+=`<tr><td class="sc">${esc(it.code)}</td><td class="sc" style="left:56px;">${esc(it.activity)}</td>
+      <td class="num">${fmt(it.value)}</td><td style="white-space:normal;max-width:230px;">${esc(cond)}</td>`;
+    arr.forEach((v,i)=>body+=`<td class="num ${v?'cell-hit':''} ${res[i]?'res':''}">${v?fmt(v):''}</td>`);
+    const tot=itemAlloc(it);
+    body+=`<td class="num" style="${itemOk(it)?'':'color:var(--money);'}">${fmt(tot)}</td></tr>`;
+  });
+
+  const w=weekTotals(), grand=w.reduce((a,b)=>a+b,0);
+  let foot=`<tr><td class="sc" colspan="2">TOTAL</td><td class="num">${fmt(current.items.reduce((s,i)=>s+(Number(i.value)||0),0))}</td><td></td>`;
+  w.forEach(v=>foot+=`<td>${v?fmt(v):'—'}</td>`);
+  foot+=`<td>${fmt(grand)}</td></tr>`;
+
+  clTable.innerHTML=`<thead>${mo}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+}
+
+/* ---------- salvamento ---------- */
+function scheduleSave(){
+  const ind=document.getElementById('saveInd');
+  if(DEMO){ ind.textContent='demonstração — não salva'; ind.className='save-ind saving'; return; }
+  ind.textContent='salvando…'; ind.className='save-ind saving';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    db.collection('projects').doc(currentId).update({
+      name:current.name||'', client:current.client||'',
+      monthsCount:current.monthsCount, items:current.items
+    }).then(()=>{ ind.textContent='tudo salvo'; ind.className='save-ind saved'; })
+     .catch(()=>{ ind.textContent='erro ao salvar — tentando de novo'; scheduleSave(); });
+  },900);
+}
+
+/* ---------- dados iniciais ---------- */
+function mkItem(code,activity,value,groups){
+  const it={id:uid(),code,activity,value,groups:groups.map(g=>({id:uid(),parcelas:[],...g}))};
+  it.groups.forEach(g=>{ if(!g.parcelas.length) regenParcelas(it,g); });
+  return it;
+}
+function defaultItems(){
+  return [['1.0','Instalação da obra'],['2.0','Movimento de terra'],['3.1','Sapatas'],['3.2','Viga baldrame'],
+   ['3.3','Reaterro'],['3.4','Impermeabilização'],['4.0','Leito de brita'],['5.0','Alvenaria'],['6.1','Pilares'],
+   ['6.2','Laje'],['7.0','Instalações elétricas'],['8.0','Instalações hidrossanitárias'],['9.0','Contrapiso'],
+   ['10.0','Cobertura'],['11.0','Impermeabilização'],['12.1','Reboco'],['12.2','Azulejo'],['13.1','Piso cerâmico'],
+   ['13.2','Soleiras/pingadeiras'],['14.0','Forro de gesso'],['15.0','Esquadrias'],['16.0','Pinturas'],
+   ['17.0','Piso laminado/rodapés'],['18.0','Instalação de louças e metais'],['19.0','Serviços finais']]
+   .map(([c,a])=>mkItem(c,a,0,[{label:'',pct:100,ruleType:'meiomeio',n:1}]));
+}
+
+// exemplo com os números reais da planilha, já no novo modelo
+function demoProject(){
+  const P=(label,valor,semana,resized)=>({id:uid(),label,valor,semana,resized:!!resized});
+  const g=(label,pct,ruleType,n,parcelas)=>({id:uid(),label,pct,ruleType,n,parcelas});
+  const mm=(v,a,b,fa,fb)=>[P('compra',v/2,a,fa),P('entrega',v/2,b,fb)];
+  const items=[
+    {code:'1.0',activity:'Instalação da obra',value:196833.27,groups:[g('',100,'meiomeio',1,mm(196833.27,1,2))]},
+    {code:'2.0',activity:'Movimento de terra',value:273.63,groups:[g('',100,'avista',1,[P('à vista',273.63,2)])]},
+    {code:'3.1',activity:'Sapatas',value:10954.30,groups:[g('',100,'meiomeio',1,mm(10954.30,2,3))]},
+    {code:'3.2',activity:'Viga baldrame',value:18246.35,groups:[g('',100,'avista',1,[P('à vista',18246.35,3,true)])]},
+    {code:'3.3',activity:'Reaterro',value:82.08,groups:[g('',100,'avista',1,[P('à vista',82.08,3)])]},
+    {code:'3.4',activity:'Impermeabilização',value:3815.30,groups:[g('',100,'avista',1,[P('à vista',3815.30,3)])]},
+    {code:'4.0',activity:'Leito de brita',value:1896.35,groups:[g('',100,'avista',1,[P('à vista',1896.35,4)])]},
+    {code:'5.0',activity:'Alvenaria',value:72819.45,groups:[
+      g('Blocos',50,'entrada',2,[P('entrada',12136.58,5),P('1ª de 2',12136.58,9),P('2ª de 2',12136.57,13)]),
+      g('Mão de obra',50,'meiomeio',1,mm(36409.72,5,9))]},
+    {code:'6.1',activity:'Pilares',value:20962.46,groups:[g('',100,'meiomeio',1,mm(20962.46,8,9))]},
+    {code:'6.2',activity:'Laje',value:54130.86,groups:[
+      g('Laje pré-moldada',50,'sementrada',3,[P('1ª de 3',9021.81,9),P('2ª de 3',9021.81,11),P('3ª de 3',9021.81,15)]),
+      g('Mão de obra',50,'meiomeio',1,mm(27065.43,9,15))]},
+    {code:'7.0',activity:'Instalações elétricas',value:39118.01,groups:[g('',100,'meiomeio',1,mm(39118.01,9,12))]},
+    {code:'8.0',activity:'Instalações hidrossanitárias',value:39118.01,groups:[g('',100,'meiomeio',1,mm(39118.01,18,21))]},
+    {code:'9.0',activity:'Contrapiso',value:12599.30,groups:[g('',100,'meiomeio',1,mm(12599.30,8,13))]},
+    {code:'10.0',activity:'Cobertura',value:72899.43,groups:[
+      g('Telhas',60,'entrada',1,[P('entrada',21869.83,9),P('1ª de 1',21869.83,16)]),
+      g('Mão de obra',40,'meiomeio',1,mm(29159.77,9,16))]},
+    {code:'11.0',activity:'Impermeabilização',value:263.28,groups:[g('',100,'meiomeio',1,mm(263.28,13,14))]},
+    {code:'12.1',activity:'Reboco',value:52006.50,groups:[g('',100,'meiomeio',1,mm(52006.50,15,20))]},
+    {code:'12.2',activity:'Azulejo',value:2084.29,groups:[g('',100,'meiomeio',1,mm(2084.29,18,21))]},
+    {code:'13.1',activity:'Piso cerâmico',value:3684.44,groups:[g('',100,'meiomeio',1,mm(3684.44,17,20))]},
+    {code:'13.2',activity:'Soleiras/pingadeiras',value:1162.12,groups:[g('',100,'avista',1,[P('à vista',1162.12,26)])]},
+    {code:'14.0',activity:'Forro de gesso',value:1554.51,groups:[g('',100,'meiomeio',1,mm(1554.51,24,26))]},
+    {code:'15.0',activity:'Esquadrias',value:60486.72,groups:[
+      g('Esquadrias',80,'entrada',3,[P('entrada',12097.34,9),P('1ª de 3',12097.34,13),P('2ª de 3',12097.34,17),P('3ª de 3',12097.34,21)]),
+      g('Instalação',20,'meiomeio',1,mm(12097.34,17,21))]},
+    {code:'16.0',activity:'Pinturas',value:43428.24,groups:[g('',100,'meiomeio',1,mm(43428.24,27,30))]},
+    {code:'17.0',activity:'Piso laminado/rodapés',value:20590.04,groups:[g('',100,'avista',1,[P('à vista',20590.04,30)])]},
+    {code:'18.0',activity:'Instalação de louças e metais',value:11460.34,groups:[g('',100,'meiomeio',1,mm(11460.34,31,32))]},
+    {code:'19.0',activity:'Serviços finais',value:4189.45,groups:[g('',100,'meiomeio',1,mm(4189.45,31,32))]},
+  ].map(x=>({id:uid(),...x}));
+  return {id:'demo01',name:'Residência exemplo',client:'a partir da planilha atual',monthsCount:8,items};
+}
+</script>
+</body>
+</html>
